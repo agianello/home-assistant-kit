@@ -1,0 +1,28 @@
+# Automazione 37 — Porta aperta: lo dice l'altoparlante
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# Versione vocale della 4: dopo un minuto lo senti in casa, mentre la 4 manda
+# una notifica dopo 10 minuti. Puoi usarle insieme.
+# Serve: un altoparlante e un motore vocale (Capitolo 20).
+
+alias: "Porta aperta: avviso vocale"
+description: "Se la porta d'ingresso resta aperta per un minuto, l'altoparlante lo dice"
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.porta_ingresso
+    to: "on"
+    for:
+      minutes: 1
+# Non vuoi avvisi vocali di notte? Togli i # qui sotto:
+# conditions:
+#   - condition: time
+#     after: "07:00:00"
+#     before: "23:00:00"
+actions:
+  - action: tts.speak
+    target:
+      entity_id: tts.piper
+    data:
+      media_player_entity_id: media_player.altoparlante_cucina
+      message: "La porta di casa è rimasta aperta."
+mode: single

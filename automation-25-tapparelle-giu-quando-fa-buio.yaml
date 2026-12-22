@@ -1,0 +1,35 @@
+# Automazione 25 — Tapparelle giù quando fa buio davvero
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# Serve: un sensore di luce esterno (in lux), per esempio quello della stazione meteo (Capitolo 17.3).
+# 200 lux è un punto di partenza: guarda il grafico del tuo sensore al crepuscolo e regola.
+
+alias: "Sera: tapparelle giù e luci esterne accese"
+description: "Sotto i 200 lux per 3 minuti chiude le tapparelle e accende le luci esterne"
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.luminosita_esterna
+    below: 200
+    for:
+      minutes: 3
+  # se è già buio prima delle 15 (temporale), ricontrolla alle 15
+  - trigger: time
+    at: "15:00:00"
+conditions:
+  # la fascia oraria evita che scatti per un temporale al mattino o di notte
+  - condition: time
+    after: "15:00:00"
+    before: "23:00:00"
+  - condition: numeric_state
+    entity_id: sensor.luminosita_esterna
+    below: 200
+actions:
+  - action: cover.close_cover
+    target:
+      entity_id:
+        - cover.soggiorno_tapparella
+        - cover.cucina_tapparella
+  - action: light.turn_on
+    target:
+      entity_id: light.giardino
+mode: single

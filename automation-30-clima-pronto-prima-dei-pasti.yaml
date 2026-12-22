@@ -1,0 +1,50 @@
+# Automazione 30 — Clima pronto prima di pranzo e cena
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# Complementare alla 9 (clima sulla presenza): qui il clima parte a orario, prima che arrivi.
+# Se le usi insieme, controlla che non si contraddicano: la 9 abbassa la temperatura
+# quando esci e non la rialza finché non rientri.
+#
+# Helper: input_boolean.modalita_vacanza (lo stesso della 5). In vacanza il clima non parte.
+# Estate: cambia "heat" in "cool" e adatta le temperature.
+
+alias: "Clima pronto prima di pranzo e cena"
+description: "Porta in temperatura solo la zona giorno prima dei pasti, poi torna in risparmio"
+triggers:
+  - trigger: time
+    at:
+      - "11:30:00"
+      - "18:00:00"
+    id: comfort
+  - trigger: time
+    at:
+      - "14:00:00"
+      - "22:30:00"
+    id: risparmio
+conditions:
+  - condition: state
+    entity_id: input_boolean.modalita_vacanza
+    state: "off"
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: comfort
+        sequence:
+          - action: climate.set_temperature
+            target:
+              entity_id: climate.soggiorno
+            data:
+              hvac_mode: heat
+              temperature: 21
+      - conditions:
+          - condition: trigger
+            id: risparmio
+        sequence:
+          - action: climate.set_temperature
+            target:
+              entity_id: climate.soggiorno
+            data:
+              hvac_mode: heat
+              temperature: 18
+mode: single

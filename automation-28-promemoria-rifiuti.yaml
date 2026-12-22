@@ -1,0 +1,32 @@
+# Automazione 28 — Promemoria rifiuti alle 20:30
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# Serve: un calendario con i giorni di raccolta (calendar.raccolta_rifiuti).
+# Il più semplice è il "Calendario locale" di Home Assistant: crea eventi di un giorno
+# intero, ripetuti ogni settimana, con il tipo di rifiuto come titolo ("Plastica", "Umido"…).
+# Per alcuni comuni esiste l'integrazione HACS "Waste Collection Schedule",
+# che aggiorna il calendario da sola.
+
+alias: "Promemoria rifiuti di domani"
+description: "Ogni sera alle 20:30 dice quale rifiuto portare fuori per il giorno dopo"
+triggers:
+  - trigger: time
+    at: "20:30:00"
+actions:
+  - action: calendar.get_events
+    target:
+      entity_id: calendar.raccolta_rifiuti
+    data:
+      start_date_time: "{{ (now() + timedelta(days=1)).strftime('%Y-%m-%d 00:01:00') }}"
+      end_date_time: "{{ (now() + timedelta(days=1)).strftime('%Y-%m-%d 23:59:00') }}"
+    response_variable: raccolta
+  - variables:
+      rifiuti: "{{ raccolta['calendar.raccolta_rifiuti'].events | map(attribute='summary') | unique | join(', ') }}"
+  # nessuna raccolta domani = nessuna notifica
+  - condition: template
+    value_template: "{{ rifiuti | length > 0 }}"
+  - action: notify.mobile_app_telefono
+    data:
+      title: "♻️ Rifiuti di domani"
+      message: "Stasera porta fuori: {{ rifiuti }}."
+mode: single

@@ -1,0 +1,93 @@
+# Automazione 27 — Irrigazione bloccata per 24 ore dopo la pioggia
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# Alternativa alla 6: usa questa oppure la 6, non tutte e due insieme.
+#
+# Helper da creare:
+#   - timer.blocco_irrigazione (Timer, durata 24:00:00, con "Ripristina" attivo)
+#   - input_boolean.irrigazione_sospesa_pioggia (Interruttore)
+#
+# Hai un pluviometro invece di un sensore piove/non piove? Crea un helper "Soglia"
+# sull'intensità di pioggia (limite superiore 0,1) e usalo al posto di binary_sensor.pioggia.
+
+alias: "Irrigazione: blocco 24 ore dopo la pioggia"
+description: "Quando piove sospende l'irrigazione; 24 ore dopo l'ultima pioggia la riattiva"
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.pioggia
+    to: "on"
+    id: pioggia
+  # quando smette, le 24 ore ripartono da capo
+  - trigger: state
+    entity_id: binary_sensor.pioggia
+    from: "on"
+    to: "off"
+    id: pioggia
+  - trigger: event
+    event_type: timer.finished
+    event_data:
+      entity_id: timer.blocco_irrigazione
+    id: fine_blocco
+  # se il timer è scaduto mentre Home Assistant era spento
+  - trigger: homeassistant
+    event: start
+    id: fine_blocco
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: pioggia
+          # se l'irrigazione l'hai spenta tu a mano, non toccarla
+          - condition: or
+            conditions:
+              - condition: state
+                entity_id: automation.irrigazione_programmata
+                state: "on"
+              - condition: state
+                entity_id: input_boolean.irrigazione_sospesa_pioggia
+                state: "on"
+        sequence:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.irrigazione_sospesa_pioggia
+          - action: automation.turn_off
+            target:
+              entity_id: automation.irrigazione_programmata
+          - action: timer.start
+            target:
+              entity_id: timer.blocco_irrigazione
+            data:
+              duration: "24:00:00"
+      - conditions:
+          - condition: trigger
+            id: fine_blocco
+          - condition: state
+            entity_id: input_boolean.irrigazione_sospesa_pioggia
+            state: "on"
+          - condition: state
+            entity_id: timer.blocco_irrigazione
+            state: "idle"
+        sequence:
+          - if:
+              - condition: state
+                entity_id: binary_sensor.pioggia
+                state: "on"
+            then:
+              # piove ancora: altre 24 ore
+              - action: timer.start
+                target:
+                  entity_id: timer.blocco_irrigazione
+                data:
+                  duration: "24:00:00"
+            else:
+              - action: automation.turn_on
+                target:
+                  entity_id: automation.irrigazione_programmata
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.irrigazione_sospesa_pioggia
+              - action: notify.mobile_app_telefono
+                data:
+                  title: "🌱 Irrigazione riattivata"
+                  message: "Sono passate 24 ore dall'ultima pioggia."
+mode: queued

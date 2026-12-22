@@ -1,0 +1,35 @@
+# Automazione 38 — Luci del giardino dal tramonto all'alba
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# Non serve nessun sensore: Home Assistant calcola alba e tramonto dalla posizione di casa.
+# Se usi già la 25 e la 26, che comandano le stesse luci in base ai lux, questa non serve.
+# "offset" anticipa o ritarda: "-00:15:00" vuol dire 15 minuti prima.
+
+alias: "Luci del giardino: tramonto e alba"
+description: "Accende le luci del giardino al tramonto e le spegne all'alba"
+triggers:
+  - trigger: sun
+    event: sunset
+    offset: "00:00:00"
+    id: tramonto
+  - trigger: sun
+    event: sunrise
+    offset: "00:00:00"
+    id: alba
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: tramonto
+        sequence:
+          - action: light.turn_on
+            target:
+              entity_id: light.giardino
+      - conditions:
+          - condition: trigger
+            id: alba
+        sequence:
+          - action: light.turn_off
+            target:
+              entity_id: light.giardino
+mode: single

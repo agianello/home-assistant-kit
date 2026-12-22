@@ -1,0 +1,32 @@
+# Automazione 36 — Luci dell'albero di Natale
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# Serve: una presa smart. Finite le feste, disattiva l'automazione con il suo interruttore.
+# Vuoi solo lo spegnimento? Cancella il primo trigger e il primo blocco di azioni.
+
+alias: "Luci dell'albero"
+description: "Accende le luci dell'albero alle 17:00 e le spegne all'01:00"
+triggers:
+  - trigger: time
+    at: "17:00:00"
+    id: accendi
+  - trigger: time
+    at: "01:00:00"
+    id: spegni
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: accendi
+        sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.presa_albero
+      - conditions:
+          - condition: trigger
+            id: spegni
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.presa_albero
+mode: single

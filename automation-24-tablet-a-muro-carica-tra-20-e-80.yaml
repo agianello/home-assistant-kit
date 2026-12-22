@@ -1,0 +1,39 @@
+# Automazione 24 — Tablet a muro: carica solo tra 20% e 80%
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# Serve: il tablet con l'app Home Assistant (sensore "Livello batteria" attivo)
+# e il suo caricatore collegato a una presa smart.
+# Consiglio: controlla ogni tanto che il livello si aggiorni. Se l'app viene chiusa
+# dal risparmio energetico di Android, il valore resta fermo e la presa non scatta.
+
+alias: "Tablet a muro: carica tra 20% e 80%"
+description: "Accende la presa del caricatore sotto il 20% e la spegne sopra l'80%"
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.tablet_livello_batteria
+    below: 20
+  - trigger: numeric_state
+    entity_id: sensor.tablet_livello_batteria
+    above: 80
+  # ricontrolla anche dopo un riavvio di Home Assistant
+  - trigger: homeassistant
+    event: start
+actions:
+  - choose:
+      - conditions:
+          - condition: numeric_state
+            entity_id: sensor.tablet_livello_batteria
+            below: 20
+        sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.presa_tablet
+      - conditions:
+          - condition: numeric_state
+            entity_id: sensor.tablet_livello_batteria
+            above: 80
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.presa_tablet
+mode: queued

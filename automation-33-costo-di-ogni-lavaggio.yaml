@@ -1,0 +1,72 @@
+# Automazione 33 — Quanto costa ogni lavaggio
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# Versione evoluta della 1: usa questa oppure la 1, altrimenti ricevi due notifiche.
+# Funziona anche per lavastoviglie e asciugatrice: duplicala, cambia le entità
+# e crea helper separati per ogni elettrodomestico.
+#
+# Serve: una presa smart che misura potenza (W) ed energia totale (kWh).
+# Helper da creare:
+#   - input_boolean.lavatrice_in_funzione (Interruttore)
+#   - input_number.lavatrice_kwh_inizio (Numero, minimo 0, massimo 100000, passo 0.001)
+#   - input_number.prezzo_energia (Numero, minimo 0, massimo 2, passo 0.001): €/kWh della tua bolletta
+
+alias: "Costo di ogni lavaggio"
+description: "A fine ciclo notifica kWh e costo, e segnala i cicli che consumano più del solito"
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.lavatrice_potenza
+    above: 10
+    for:
+      seconds: 30
+    id: inizio
+  - trigger: numeric_state
+    entity_id: sensor.lavatrice_potenza
+    below: 5
+    for:
+      minutes: 3   # se avvisa a metà ciclo, alza questo valore
+    id: fine
+conditions:
+  # se il contatore non è leggibile, non fare calcoli sbagliati
+  - condition: numeric_state
+    entity_id: sensor.lavatrice_energia
+    above: -1
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: inizio
+          - condition: state
+            entity_id: input_boolean.lavatrice_in_funzione
+            state: "off"
+        sequence:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.lavatrice_kwh_inizio
+            data:
+              value: "{{ states('sensor.lavatrice_energia') | float }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.lavatrice_in_funzione
+      - conditions:
+          - condition: trigger
+            id: fine
+          - condition: state
+            entity_id: input_boolean.lavatrice_in_funzione
+            state: "on"
+        sequence:
+          - variables:
+              soglia_kwh: 1.5   # oltre questo valore il ciclo è "più caro del solito"
+              kwh: "{{ [states('sensor.lavatrice_energia') | float(0) - states('input_number.lavatrice_kwh_inizio') | float(0), 0] | max | round(2) }}"
+              costo: "{{ (kwh * states('input_number.prezzo_energia') | float(0)) | round(2) }}"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.lavatrice_in_funzione
+          - action: notify.mobile_app_telefono
+            data:
+              title: "🧺 Lavatrice finita"
+              message: >-
+                Consumo: {{ ('%.2f' | format(kwh)) | replace('.', ',') }} kWh,
+                circa {{ ('%.2f' | format(costo)) | replace('.', ',') }} €.
+                {{ '⚠️ Più del solito: controlla filtro e programma.' if kwh > soglia_kwh else '' }}
+mode: queued

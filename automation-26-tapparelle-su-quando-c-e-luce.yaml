@@ -1,0 +1,35 @@
+# Automazione 26 — Tapparelle su quando c'è luce
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# È la gemella della 25. Differenza dalla 14 "Buongiorno": quella parte all'ora della
+# sveglia, questa quando fuori c'è abbastanza luce.
+# La soglia (210) è un po' più alta di quella serale (200), così non si contraddicono.
+
+alias: "Mattina: tapparelle su e luci esterne spente"
+description: "Sopra i 210 lux per 3 minuti apre le tapparelle e spegne le luci esterne"
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.luminosita_esterna
+    above: 210
+    for:
+      minutes: 3
+  # d'estate alle 06:30 è già chiaro da un pezzo: ricontrolla a quell'ora
+  - trigger: time
+    at: "06:30:00"
+conditions:
+  - condition: time
+    after: "06:30:00"   # mai prima di quest'ora
+    before: "11:00:00"
+  - condition: numeric_state
+    entity_id: sensor.luminosita_esterna
+    above: 210
+actions:
+  - action: cover.open_cover
+    target:
+      entity_id:
+        - cover.soggiorno_tapparella
+        - cover.cucina_tapparella
+  - action: light.turn_off
+    target:
+      entity_id: light.giardino
+mode: single

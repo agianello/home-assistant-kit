@@ -1,27 +1,68 @@
 # Automazione 6 — Sospensione irrigazione se piove
 # Dal kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# VERSIONE CORRETTA (dicembre 2026): quella stampata nel libro sospende l'irrigazione
+# ma non la riattiva più. Questa la riattiva da sola la prima mattina asciutta.
+#
+# Helper da creare: input_boolean.irrigazione_sospesa_pioggia (Interruttore)
+# Ricorda se l'ha sospesa la pioggia: se l'irrigazione l'hai spenta tu
+# (per esempio d'inverno), questa automazione non la riaccende.
+#
+# La tua irrigazione programmata deve partire DOPO le 06:00.
+# Usa questa oppure la 27 (blocco di 24 ore), non tutte e due insieme.
 
 alias: "Sospendi irrigazione se piove"
-description: "Blocca l'irrigazione programmata se il sensore di pioggia locale è attivo o il suolo è già bagnato"
+description: "Alle 06:00 sospende l'irrigazione se piove o il suolo è bagnato, e la riattiva quando è asciutto"
 triggers:
   - trigger: time
     at: "06:00:00"
-conditions:
-  - condition: or
-    conditions:
-      # sensore di pioggia reale, in giardino, ha priorità sulla previsione meteo
-      - condition: state
-        entity_id: binary_sensor.pioggia
-        state: "on"
-      - condition: numeric_state
-        entity_id: sensor.umidita_suolo
-        above: 70
 actions:
-  - action: automation.turn_off
-    target:
-      entity_id: automation.irrigazione_programmata
-  - action: notify.mobile_app_telefono
-    data:
-      title: "💧 Irrigazione sospesa"
-      message: "Rilevata pioggia o suolo già bagnato: irrigazione di oggi annullata."
+  - choose:
+      # 1) Piove o il suolo è bagnato: sospendi
+      - conditions:
+          - condition: or
+            conditions:
+              # sensore di pioggia reale, in giardino, ha priorità sulla previsione meteo
+              - condition: state
+                entity_id: binary_sensor.pioggia
+                state: "on"
+              - condition: numeric_state
+                entity_id: sensor.umidita_suolo
+                above: 70
+          - condition: state
+            entity_id: automation.irrigazione_programmata
+            state: "on"
+        sequence:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.irrigazione_sospesa_pioggia
+          - action: automation.turn_off
+            target:
+              entity_id: automation.irrigazione_programmata
+          - action: notify.mobile_app_telefono
+            data:
+              title: "💧 Irrigazione sospesa"
+              message: "Pioggia o suolo bagnato: riparte da sola la prima mattina asciutta."
+      # 2) Asciutto, ed era stata sospesa dalla pioggia: riattiva
+      - conditions:
+          - condition: state
+            entity_id: input_boolean.irrigazione_sospesa_pioggia
+            state: "on"
+          - condition: state
+            entity_id: binary_sensor.pioggia
+            state: "off"
+          - condition: numeric_state
+            entity_id: sensor.umidita_suolo
+            below: 70.1
+        sequence:
+          - action: automation.turn_on
+            target:
+              entity_id: automation.irrigazione_programmata
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.irrigazione_sospesa_pioggia
+          - action: notify.mobile_app_telefono
+            data:
+              title: "🌱 Irrigazione riattivata"
+              message: "Il terreno è asciutto: l'irrigazione programmata riparte."
 mode: single

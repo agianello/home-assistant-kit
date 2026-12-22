@@ -1,0 +1,68 @@
+# Automazione 31 — Avviso se manca corrente alla pompa di calore
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# Serve: un misuratore smart sulla linea della pompa di calore, con il sensore di tensione (V).
+# Fallo installare da un elettricista: è un lavoro nel quadro elettrico.
+# Se il misuratore è a valle dell'interruttore, quando scatta si spegne anche lui:
+# per questo l'automazione controlla anche lo stato "non disponibile".
+#
+# Helper da creare: input_boolean.pompa_calore_senza_corrente (Interruttore)
+#
+# Se salta la corrente in tutta la casa si spegne anche Home Assistant. Per ricevere
+# l'avviso servono un gruppo di continuità (UPS) per Home Assistant e per il router.
+
+alias: "Pompa di calore senza corrente"
+description: "Avvisa quando manca la corrente alla pompa di calore e quando torna"
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.pompa_calore_tensione
+    below: 100
+    for:
+      minutes: 1
+    id: manca
+  - trigger: state
+    entity_id: sensor.pompa_calore_tensione
+    to: "unavailable"
+    for:
+      minutes: 3
+    id: manca
+  - trigger: numeric_state
+    entity_id: sensor.pompa_calore_tensione
+    above: 200
+    for:
+      minutes: 1
+    id: torna
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: manca
+          - condition: state
+            entity_id: input_boolean.pompa_calore_senza_corrente
+            state: "off"
+        sequence:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.pompa_calore_senza_corrente
+          - action: notify.mobile_app_telefono
+            data:
+              title: "⚡ Pompa di calore senza corrente"
+              message: "La linea è spenta o il misuratore non risponde. Controlla il quadro elettrico."
+              data:
+                push:
+                  interruption-level: time-sensitive
+      - conditions:
+          - condition: trigger
+            id: torna
+          - condition: state
+            entity_id: input_boolean.pompa_calore_senza_corrente
+            state: "on"
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.pompa_calore_senza_corrente
+          - action: notify.mobile_app_telefono
+            data:
+              title: "✅ Pompa di calore: corrente tornata"
+              message: "La linea è di nuovo alimentata."
+mode: queued

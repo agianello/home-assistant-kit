@@ -1,0 +1,73 @@
+# Automazione 32 — Tasto smart: 4 pulsanti, 4 luci
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# Richiede Home Assistant 2026.7 o successivo e un tasto che crea entità "event",
+# una per pulsante.
+# IMPORTANTE: il nome della pressione cambia da marca a marca. Apri l'entità in
+# Strumenti → Stati (Strumenti per sviluppatori → Stati nelle versioni prima della 2026.8),
+# leggi l'attributo "event_types" e metti quel valore al posto di "single_press".
+# Il tuo tasto non ha entità "event" (capita con Zigbee2MQTT)? Nell'editor scegli
+# "Dispositivo" come trigger, seleziona il tasto e tieni gli stessi ID: tasto_1, tasto_2…
+
+alias: "Tasto smart a 4 pulsanti"
+description: "Ogni pulsante accende o spegne una luce diversa"
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: event.tasto_pulsante_1
+    options:
+      event_type:
+        - single_press
+    id: tasto_1
+  - trigger: event.received
+    target:
+      entity_id: event.tasto_pulsante_2
+    options:
+      event_type:
+        - single_press
+    id: tasto_2
+  - trigger: event.received
+    target:
+      entity_id: event.tasto_pulsante_3
+    options:
+      event_type:
+        - single_press
+    id: tasto_3
+  - trigger: event.received
+    target:
+      entity_id: event.tasto_pulsante_4
+    options:
+      event_type:
+        - single_press
+    id: tasto_4
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: tasto_1
+        sequence:
+          - action: light.toggle
+            target:
+              entity_id: light.led_tv
+      - conditions:
+          - condition: trigger
+            id: tasto_2
+        sequence:
+          - action: light.toggle
+            target:
+              entity_id: light.cucina
+      - conditions:
+          - condition: trigger
+            id: tasto_3
+        sequence:
+          - action: light.toggle
+            target:
+              entity_id: light.soggiorno
+      - conditions:
+          - condition: trigger
+            id: tasto_4
+        sequence:
+          - action: light.toggle
+            target:
+              entity_id: light.ingresso
+mode: queued

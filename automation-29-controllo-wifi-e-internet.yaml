@@ -1,0 +1,47 @@
+# Automazione 29 — Controllo del Wi-Fi e di internet
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# Serve:
+#   - integrazione "Ping (ICMP)": aggiungi l'indirizzo IP di ogni access point.
+#     Crea un binary_sensor acceso = risponde, spento = non risponde.
+#   - integrazione "Speedtest.net", facoltativa, per la velocità di internet.
+# Di base Speedtest misura circa una volta all'ora. Misurare più spesso consuma molti
+# dati: evitalo se hai una connessione a traffico limitato.
+#
+# Se internet manca del tutto, la notifica arriva sul telefono quando torna la linea.
+
+alias: "Controllo Wi-Fi e internet"
+description: "Avvisa se un access point non risponde o se internet è lento"
+triggers:
+  - trigger: state
+    entity_id:
+      - binary_sensor.access_point_soggiorno
+      - binary_sensor.access_point_camera
+    to: "off"
+    for:
+      minutes: 3
+    id: non_risponde
+  # Non usi Speedtest? Cancella questo blocco
+  - trigger: numeric_state
+    entity_id: sensor.speedtest_download
+    below: 30   # Mbit/s: metti circa un terzo della velocità del tuo contratto
+    id: lento
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: non_risponde
+        sequence:
+          - action: notify.mobile_app_telefono
+            data:
+              title: "📶 Wi-Fi: un punto non risponde"
+              message: "{{ trigger.to_state.name }} non risponde da 3 minuti."
+      - conditions:
+          - condition: trigger
+            id: lento
+        sequence:
+          - action: notify.mobile_app_telefono
+            data:
+              title: "🐌 Internet lento"
+              message: "Download a {{ trigger.to_state.state }} Mbit/s."
+mode: queued

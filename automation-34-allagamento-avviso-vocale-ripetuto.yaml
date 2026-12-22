@@ -1,0 +1,43 @@
+# Automazione 34 — Allagamento: avviso vocale ripetuto
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# Si aggiunge alla 17, non la sostituisce: la 17 manda la notifica critica e chiude
+# l'elettrovalvola, questa lo ripete a voce in casa.
+# Serve: un altoparlante e un motore vocale (Capitolo 20).
+
+alias: "Allagamento: avviso vocale ripetuto"
+description: "Ripete l'allarme sull'altoparlante ogni 2 minuti finché il sensore è bagnato"
+triggers:
+  - trigger: state
+    entity_id:
+      - binary_sensor.allagamento_lavatrice
+      - binary_sensor.allagamento_bagno
+      - binary_sensor.allagamento_cucina
+    to: "on"
+actions:
+  - repeat:
+      while:
+        - condition: template
+          value_template: "{{ is_state(trigger.entity_id, 'on') }}"
+        # limite di sicurezza: 30 avvisi, circa un'ora
+        - condition: template
+          value_template: "{{ repeat.index <= 30 }}"
+      sequence:
+        - action: tts.speak
+          target:
+            entity_id: tts.piper
+          data:
+            media_player_entity_id: media_player.altoparlante_cucina
+            message: "Attenzione, perdita d'acqua. {{ trigger.to_state.name }}."
+          # se l'altoparlante non risponde, riprova al giro successivo
+          continue_on_error: true
+        - delay:
+            minutes: 2
+  - condition: template
+    value_template: "{{ is_state(trigger.entity_id, 'off') }}"
+  - action: notify.mobile_app_telefono
+    data:
+      title: "✅ Tornato asciutto"
+      message: "{{ trigger.to_state.name }}: il sensore non rileva più acqua."
+# parallel: due sensori bagnati insieme vengono annunciati tutti e due
+mode: parallel

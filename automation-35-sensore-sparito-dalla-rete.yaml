@@ -1,0 +1,27 @@
+# Automazione 35 — Avviso se un sensore sparisce dalla rete
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+#
+# Completa la 15: quella avvisa quando la batteria è scarica, questa quando un sensore
+# smette del tutto di comunicare. Metti in elenco i sensori che contano davvero.
+# Zigbee: a seconda del sistema un sensore a batteria può risultare "non disponibile"
+# solo dopo molte ore. Con Zigbee2MQTT va attivata l'opzione "Disponibilità".
+
+alias: "Sensore sparito dalla rete"
+description: "Avvisa se un sensore importante resta non disponibile per un'ora"
+triggers:
+  - trigger: state
+    entity_id:
+      - binary_sensor.allagamento_lavatrice
+      - binary_sensor.allagamento_bagno
+      - binary_sensor.porta_ingresso
+      - binary_sensor.finestra_soggiorno
+    to: "unavailable"
+    for:
+      hours: 1
+actions:
+  - action: notify.mobile_app_telefono
+    data:
+      title: "📡 Sensore non raggiungibile"
+      message: "{{ trigger.to_state.name }} non risponde da un'ora: controlla batteria e distanza."
+# queued: se spariscono più sensori insieme, ricevi un avviso per ciascuno
+mode: queued
