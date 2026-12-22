@@ -1,0 +1,26 @@
+# Automazione 23 — Luci che si spengono da sole di notte
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+# (dalla serie social "Home Assistant da zero", puntata 2)
+#
+# Versione automatica della scena "Buonanotte" (automazione 13), solo per le luci:
+# parte da sola a un orario fisso, senza pulsante né comando vocale.
+
+alias: "Luci spente da sole di notte"
+description: "All'01:00 spegne le luci delle zone giorno rimaste accese e avvisa sul telefono"
+triggers:
+  - trigger: time
+    at: "01:00:00"
+actions:
+  # Agisce per Area (Capitolo 10.8): se aggiungi una lampadina in soggiorno, è già inclusa
+  - action: light.turn_off
+    target:
+      area_id:
+        - soggiorno
+        - cucina
+        - ingresso
+        - giardino
+  - action: notify.mobile_app_telefono
+    data:
+      title: "🌙 Luci spente"
+      message: "Ho spento le luci rimaste accese in casa."
+mode: single

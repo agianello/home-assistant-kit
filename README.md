@@ -8,6 +8,17 @@ Codice pronto all'uso del libro **"Home Assistant: la Casa che Lavora per Te"** 
 
 - **`dashboard-01` → `dashboard-10`**: le 10 dashboard Lovelace del Capitolo 21, in formato YAML pronto da incollare in **Impostazioni → Dashboard → Aggiungi dashboard → Modifica in YAML**.
 - **`automation-01` → `automation-20`**: le 20 automazioni del Capitolo 22, in formato YAML pronto da incollare in **Impostazioni → Automazioni e scene → Crea automazione → Modifica in YAML**.
+- **`automation-21` in poi**: automazioni extra aggiunte dopo l'uscita del libro (vedi sotto).
+
+### Automazioni extra (aggiunte dopo il libro)
+
+| # | Automazione | Si collega a |
+|---|---|---|
+| 21 | Luce dell'ingresso col buio quando apri la porta | Cap. 13 (luci) e 14.1 (sensori porta) |
+| 22 | Avviso quando inizia (e smette) di piovere | Cap. 17.3 (sensore di pioggia) e automazione 6 |
+| 23 | Luci che si spengono da sole di notte | Automazione 13 "Buonanotte", in versione automatica |
+
+Si usano esattamente come quelle del Capitolo 22: copia, incolla e sostituisci le entità di esempio con le tue (Capitolo 23).
 
 Ogni file include, come commento in testa, il numero e il titolo esatti con cui compare nel libro, così puoi ritrovare subito la spiegazione corrispondente nelle pagine corrispondenti.
 

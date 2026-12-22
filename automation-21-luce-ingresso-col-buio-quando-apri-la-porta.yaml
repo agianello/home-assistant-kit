@@ -1,0 +1,34 @@
+# Automazione 21 — Luce dell'ingresso col buio quando apri la porta
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+# (dalla serie social "Home Assistant da zero", puntata 2)
+#
+# Richiede Home Assistant 2026.7 o successivo (trigger "porta aperta").
+# Versione precedente? Sostituisci il trigger con:
+#   - trigger: state
+#     entity_id: binary_sensor.porta_ingresso
+#     to: "on"
+
+alias: "Luce ingresso col buio quando apri la porta"
+description: "Apri la porta di casa quando è buio: la luce dell'ingresso si accende e dopo 3 minuti si spegne da sola"
+triggers:
+  - trigger: door.opened
+    target:
+      entity_id: binary_sensor.porta_ingresso
+conditions:
+  # "buio" = sole sotto l'orizzonte (dal tramonto all'alba)
+  - condition: state
+    entity_id: sun.sun
+    state: "below_horizon"
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.ingresso
+    data:
+      brightness_pct: 100
+  - delay:
+      minutes: 3
+  - action: light.turn_off
+    target:
+      entity_id: light.ingresso
+# restart: se riapri la porta mentre la luce è accesa, i 3 minuti ripartono da capo
+mode: restart

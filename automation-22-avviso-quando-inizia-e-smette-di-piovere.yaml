@@ -1,0 +1,54 @@
+# Automazione 22 — Avviso quando inizia (e smette) di piovere
+# Extra del kit del libro "Home Assistant: la Casa che Lavora per Te"
+# (dalla serie social "Home Assistant da zero", puntata 2)
+#
+# Usa lo stesso sensore di pioggia dell'automazione 6 (binary_sensor.pioggia, Capitolo 17).
+# Niente sensore? Puoi usare l'entità meteo, meno precisa:
+#   - trigger: state
+#     entity_id: weather.casa
+#     to: "rainy"
+
+alias: "Avviso pioggia: inizia e smette"
+description: "Notifica sul telefono quando inizia a piovere (es. panni stesi) e quando smette"
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.pioggia
+    to: "on"
+    for:
+      minutes: 2   # evita falsi allarmi per poche gocce
+    id: inizia
+  - trigger: state
+    entity_id: binary_sensor.pioggia
+    to: "off"
+    for:
+      minutes: 15  # aspetta che abbia smesso davvero
+    id: smette
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: inizia
+        sequence:
+          - action: notify.mobile_app_telefono
+            data:
+              title: "🌧️ Sta iniziando a piovere"
+              message: "Se hai i panni stesi, è il momento di ritirarli."
+              data:
+                push:
+                  interruption-level: time-sensitive
+          # Facoltativo: annuncio vocale su un altoparlante (Capitolo 20)
+          # - action: tts.speak
+          #   target:
+          #     entity_id: tts.piper
+          #   data:
+          #     media_player_entity_id: media_player.altoparlante_cucina
+          #     message: "Attenzione, sta iniziando a piovere."
+      - conditions:
+          - condition: trigger
+            id: smette
+        sequence:
+          - action: notify.mobile_app_telefono
+            data:
+              title: "🌤️ Ha smesso di piovere"
+              message: "La pioggia è finita da 15 minuti."
+mode: single
